@@ -1,0 +1,8 @@
+FINANZAX V5
+1. Supabase > SQL Editor: ejecuta schema.sql.
+2. Authentication > Providers > Email: habilita Email.
+3. Authentication > URL Configuration: coloca la URL final de la aplicación en Site URL y Redirect URLs.
+4. Si Email Confirmations está activado, el usuario debe confirmar su correo antes de entrar.
+5. Para recuperar contraseña, la URL de redirección debe estar permitida.
+6. No se utiliza Google OAuth.
+La publishable key incluida en el frontend es una clave pública. Nunca coloques service_role keys en el navegador.

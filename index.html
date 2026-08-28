@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finanzax</title>
+<meta name="theme-color" content="#111827">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#172033;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
+.auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.auth-card{width:100%;max-width:430px;background:#fff;border:1px solid #e5e7eb;border-radius:20px;padding:28px;box-shadow:0 15px 45px #0001}
+.logo{text-align:center;font-size:42px}.brand{text-align:center;font-size:28px;font-weight:850;margin:3px}.sub{text-align:center;color:#6b7280;font-size:14px;margin:5px 0 20px}
+.tabs{display:flex;gap:7px;margin-bottom:15px}.tabs button{flex:1;padding:11px;border:0;border-radius:9px;background:#eef2f7;color:#64748b;font-weight:700}.tabs .active{background:#111827;color:#fff}
+.auth input{width:100%;padding:12px;margin:5px 0 9px;border:1px solid #dbe1ea;border-radius:10px}.primary{width:100%;padding:12px;margin:5px 0;background:#2563eb;color:#fff;border:0;border-radius:10px;font-weight:750}.secondary{width:100%;padding:11px;margin:5px 0;background:#fff;color:#172033;border:1px solid #dbe1ea;border-radius:10px;font-weight:700}.link{text-align:center;color:#2563eb;font-size:13px;margin:11px;cursor:pointer}.msg{display:none;padding:11px;border-radius:9px;font-size:13px;margin:8px 0}.ok{background:#dcfce7;color:#166534}.err{background:#fee2e2;color:#991b1b}
+header{background:#111827;color:#fff;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:15px}header h1{margin:0;font-size:23px}header small{color:#cbd5e1}.logout{background:#dc2626;color:#fff;border:0;padding:9px 12px;border-radius:9px}
+main{max-width:1120px;margin:auto;padding:18px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:#fff;border:1px solid #e5e7eb;border-radius:15px;padding:16px;margin-bottom:16px}.label{font-size:12px;color:#6b7280}.value{font-size:22px;font-weight:850;margin-top:5px}.green{color:#16a34a}.red{color:#dc2626}
+.progress{height:10px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin:12px 0}.bar{height:100%;background:#16a34a;width:0;transition:.25s}.forms{display:grid;grid-template-columns:1fr 1fr;gap:16px}.form input,.form select,.form button{width:100%;padding:11px;margin:5px 0;border-radius:9px;border:1px solid #dbe1ea}.form button{background:#2563eb;color:#fff;border:0;font-weight:750}
+.chart{height:220px;display:flex;align-items:end;gap:9px;border-bottom:1px solid #ddd;padding:10px 4px}.barcol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center}.barfill{width:min(45px,80%);background:#2563eb;border-radius:6px 6px 0 0;min-height:2px}.barname{font-size:10px;color:#6b7280;margin-top:5px}.baramount{font-size:9px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.filters input,.filters select{padding:9px;border:1px solid #dbe1ea;border-radius:9px}table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:13px}th{background:#f8fafc}.delete{background:#fee2e2;color:#991b1b;border:0;border-radius:7px;padding:6px 9px}.edit{background:#e0e7ff;color:#3730a3;border:0;border-radius:7px;padding:6px 9px;margin-right:4px}
+@media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.forms{grid-template-columns:1fr}}@media(max-width:480px){main{padding:10px}header{padding:14px}}
+</style>
+</head>
+<body>
+
+<div id="authView" class="auth">
+<div class="auth-card">
+<div class="logo">💰</div><div class="brand">Finanzax</div><p class="sub">Tus finanzas, bajo control.</p>
+<div class="tabs"><button id="loginTab" class="active" type="button" onclick="setMode('login')">Iniciar sesión</button><button id="registerTab" type="button" onclick="setMode('register')">Crear cuenta</button></div>
+<div id="authMsg" class="msg"></div>
+<form id="authForm">
+<input id="fullName" class="hidden" autocomplete="name" placeholder="Nombre completo">
+<input id="email" type="email" autocomplete="email" required placeholder="Correo electrónico">
+<input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Contraseña">
+<button id="authSubmit" class="primary" type="submit">Iniciar sesión</button>
+</form>
+<div id="forgotLink" class="link" onclick="forgotPassword()">¿Olvidaste tu contraseña?</div>
+<p style="font-size:11px;color:#6b7280;line-height:1.5;text-align:center">Finanzax utiliza Supabase Auth. Las contraseñas no se almacenan en la tabla financiera.</p>
+</div></div>
+
+<div id="appView" class="hidden">
+<header><div><h1>💰 Finanzax</h1><small id="sessionEmail"></small></div><button class="logout" onclick="logout()">Cerrar sesión</button></header>
+<main>
+<div class="grid">
+<div class="card"><div class="label">Ingresos</div><div id="incomeTotal" class="value green">$0</div></div>
+<div class="card"><div class="label">Gastos</div><div id="expenseTotal" class="value red">$0</div></div>
+<div class="card"><div class="label">Ahorro recomendado (5%)</div><div id="savingTarget" class="value">$0</div></div>
+<div class="card"><div class="label">Disponible</div><div id="balance" class="value">$0</div></div>
+</div>
+<div class="card"><b>🎯 Progreso del ahorro</b><div class="progress"><div id="savingBar" class="bar"></div></div><small id="savingInfo"></small></div>
+
+<div class="forms">
+<div class="card form"><h3>➕ Registrar ingreso</h3><input id="iDate" type="date"><input id="iConcept" placeholder="Concepto"><select id="iCategory"><option>Trabajo</option><option>Ingresos en la moto</option><option>Ingresos como DJ</option><option>Negocios</option><option>Otros</option></select><input id="iAmount" type="number" min="1" step="1" placeholder="Valor ($)"><select id="iMethod"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option><option>Otro</option></select><button onclick="saveMovement('income')">Guardar ingreso</button></div>
+<div class="card form"><h3>➖ Registrar gasto</h3><input id="eDate" type="date"><input id="eConcept" placeholder="Concepto"><select id="eCategory"><option>Alimentación</option><option>Transporte</option><option>Vivienda</option><option>Servicios</option><option>Entretenimiento</option><option>Compras</option><option>Deudas</option><option>Salud</option><option>Educación</option><option>Suscripciones</option><option>Otros</option></select><input id="eAmount" type="number" min="1" step="1" placeholder="Valor ($)"><select id="eMethod"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option><option>Otro</option></select><button onclick="saveMovement('expense')">Guardar gasto</button></div>
+</div>
+
+<div class="card"><b>📊 Gastos por categoría</b><div id="chart" class="chart"></div></div>
+<div class="card"><b>📋 Historial de movimientos</b><div class="filters"><input id="search" placeholder="Buscar..." oninput="render()"><select id="typeFilter" onchange="render()"><option value="">Todos</option><option value="income">Ingresos</option><option value="expense">Gastos</option></select><select id="catFilter" onchange="render()"><option value="">Todas las categorías</option></select></div><div style="overflow:auto"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>Categoría</th><th>Valor</th><th>Acciones</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+</main></div>
+
+<script>
+const SUPABASE_URL="https://tslggtvetipoggvvllox.supabase.co";
+const SUPABASE_KEY="sb_publishable_f0eESVSisNRVEfr4-0qH3A_0m-cULsH";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let user=null,movements=[],authMode='login',editingId=null;
+const today=new Date().toISOString().slice(0,10);iDate.value=today;eDate.value=today;
+
+function setMode(mode){authMode=mode;loginTab.classList.toggle('active',mode==='login');registerTab.classList.toggle('active',mode==='register');fullName.classList.toggle('hidden',mode==='login');authSubmit.textContent=mode==='login'?'Iniciar sesión':'Crear cuenta';forgotLink.classList.toggle('hidden',mode!=='login');showAuth('',false)}
+function showAuth(text,error){authMsg.textContent=text;authMsg.className='msg '+(error?'err':'ok');authMsg.style.display=text?'block':'none'}
+authForm.addEventListener('submit',async e=>{e.preventDefault();showAuth('');const mail=email.value.trim(),pass=password.value;if(!mail||!pass)return showAuth('Completa correo y contraseña.',true);
+if(authMode==='register'){const {data,error}=await client.auth.signUp({email:mail,password:pass,options:{data:{full_name:fullName.value.trim()}}});if(error)return showAuth(error.message,true);if(!data.session)return showAuth('Cuenta creada. Revisa tu correo para confirmar la cuenta.');showAuth('Cuenta creada correctamente.');}
+else{const {error}=await client.auth.signInWithPassword({email:mail,password:pass});if(error)showAuth(error.message,true)}});
+
+async function forgotPassword(){const mail=email.value.trim();if(!mail)return showAuth('Escribe tu correo electrónico para recuperar la contraseña.',true);const {error}=await client.auth.resetPasswordForEmail(mail,{redirectTo:window.location.href.split('#')[0]});if(error)showAuth(error.message,true);else showAuth('Te enviamos un enlace de recuperación. Revisa tu correo.')}
+async function logout(){await client.auth.signOut()}
+async function init(){const {data}=await client.auth.getSession();user=data.session?.user||null;await updateUI();client.auth.onAuthStateChange(async(_,session)=>{user=session?.user||null;await updateUI()})}
+async function updateUI(){authView.classList.toggle('hidden',!!user);appView.classList.toggle('hidden',!user);if(user){sessionEmail.textContent=user.email||'';await loadMovements()}}
+async function loadMovements(){const {data,error}=await client.from('transactions').select('*').order('transaction_date',{ascending:false}).order('created_at',{ascending:false});if(error){alert('Error cargando movimientos: '+error.message);return}movements=data||[];render()}
+async function saveMovement(type){const p=type==='income'?'i':'e';const concept=document.getElementById(p+'Concept').value.trim(),amount=Number(document.getElementById(p+'Amount').value);if(!concept||amount<=0)return alert('Completa el concepto y un valor mayor que 0.');const row={user_id:user.id,type,transaction_date:document.getElementById(p+'Date').value,concept,category:document.getElementById(p+'Category').value,amount,payment_method:document.getElementById(p+'Method').value};const {error}=await client.from('transactions').insert(row);if(error)return alert(error.message);document.getElementById(p+'Concept').value='';document.getElementById(p+'Amount').value='';await loadMovements()}
+async function editMovement(id){const x=movements.find(m=>m.id===id);if(!x)return;const concept=prompt('Concepto:',x.concept);if(concept===null)return;const amount=Number(prompt('Valor:',x.amount));if(!concept.trim()||!amount||amount<=0)return alert('Datos inválidos.');const {error}=await client.from('transactions').update({concept:concept.trim(),amount}).eq('id',id).eq('user_id',user.id);if(error)alert(error.message);else await loadMovements()}
+async function deleteMovement(id){if(!confirm('¿Eliminar este movimiento?'))return;const {error}=await client.from('transactions').delete().eq('id',id).eq('user_id',user.id);if(error)alert(error.message);else await loadMovements()}
+function money(n){return new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n||0)}
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function render(){const inc=movements.filter(x=>x.type==='income').reduce((a,x)=>a+Number(x.amount),0),exp=movements.filter(x=>x.type==='expense').reduce((a,x)=>a+Number(x.amount),0),target=inc*.05,saved=Math.max(0,inc-exp),pct=target?Math.min(100,saved/target*100):0;incomeTotal.textContent=money(inc);expenseTotal.textContent=money(exp);savingTarget.textContent=money(target);balance.textContent=money(inc-exp);savingBar.style.width=pct+'%';savingInfo.textContent=`Meta: ${money(target)} · Ahorro disponible: ${money(saved)} · ${Math.round(pct)}% de la meta`;
+const cats=[...new Set(movements.map(x=>x.category))].sort(),old=catFilter.value;catFilter.innerHTML='<option value="">Todas las categorías</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');catFilter.value=cats.includes(old)?old:'';
+const q=search.value.toLowerCase(),tf=typeFilter.value,cf=catFilter.value,rows=movements.filter(x=>(!q||`${x.concept} ${x.category}`.toLowerCase().includes(q))&&(!tf||x.type===tf)&&(!cf||x.category===cf));document.getElementById('rows').innerHTML=rows.length?rows.map(x=>`<tr><td>${x.transaction_date}</td><td>${x.type==='income'?'Ingreso':'Gasto'}</td><td>${esc(x.concept)}</td><td>${esc(x.category)}</td><td class="${x.type==='income'?'green':'red'}">${x.type==='income'?'+':'-'}${money(x.amount)}</td><td><button class="edit" onclick="editMovement('${x.id}')">Editar</button><button class="delete" onclick="deleteMovement('${x.id}')">Eliminar</button></td></tr>`).join(''):'<tr><td colspan="6">No hay movimientos.</td></tr>';
+const sums={};movements.filter(x=>x.type==='expense').forEach(x=>sums[x.category]=(sums[x.category]||0)+Number(x.amount));const arr=Object.entries(sums).sort((a,b)=>b[1]-a[1]).slice(0,8),max=arr[0]?.[1]||1;chart.innerHTML=arr.length?arr.map(([n,v])=>`<div class="barcol"><div class="baramount">${money(v)}</div><div class="barfill" style="height:${Math.max(2,v/max*165)}px"></div><div class="barname">${esc(n)}</div></div>`).join(''):'<div style="margin:auto;color:#6b7280">Registra gastos para ver el gráfico.</div>'}
+init();
+</script>
+</body></html>
